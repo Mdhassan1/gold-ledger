@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS advance_transactions (
 CREATE TABLE IF NOT EXISTS gold_ledger (
   id TEXT PRIMARY KEY NOT NULL,
   customer_id TEXT NOT NULL,
-  transaction_type TEXT NOT NULL CHECK (transaction_type IN ('OPENING', 'CONVERSION', 'REVERSAL')),
+  transaction_type TEXT NOT NULL CHECK (transaction_type IN ('OPENING', 'CONVERSION', 'REVERSAL', 'GOLD_GIVEN', 'GOLD_RETURNED')),
   reference_id TEXT,
   grams_delta_scaled INTEGER NOT NULL,
   balance_after_scaled INTEGER NOT NULL,

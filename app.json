@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "GoldLedger",
+    "slug": "goldledger",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B1120"
+    },
+    "android": {
+      "package": "com.goldledger.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "backgroundColor": "#0B1120"
+      }
+    },
+    "plugins": [
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "GoldLedger needs photo access to attach documents and jewelry photos to a customer.",
+          "cameraPermission": "GoldLedger needs camera access to capture documents and jewelry photos for a customer."
+        }
+      ],
+      "expo-document-picker",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow GoldLedger to unlock with device biometrics."
+        }
+      ],
+      "expo-secure-store",
+      "expo-sharing",
+      "expo-font",
+      "expo-navigation-bar"
+    ]
+  }
+}
