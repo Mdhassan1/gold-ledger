@@ -256,3 +256,88 @@ export function remainingAdvance(availablePaise, usedPaise) {
   }
   return available - used;
 }
+
+export const PERCENT_SCALE = 100n; // 1% = 100 bps (supports up to 2 decimal places)
+export const MAX_PERCENT_BPS = 10000n; // 100.00%
+
+export function parsePercentageToBps(input, label = 'Agreed percentage') {
+  if (input === null || input === undefined || String(input).trim() === '') {
+    throw new AppError('INVALID_PERCENTAGE', `Enter ${label.toLowerCase()}.`);
+  }
+  const cleaned = String(input).trim().replace(/%/g, '').replace(/,/g, '').replace(/\s/g, '');
+  if (cleaned.startsWith('-')) {
+    throw new AppError('INVALID_PERCENTAGE', `${label} must be greater than zero.`);
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) {
+    throw new AppError('INVALID_PERCENTAGE', `${label} can have at most 2 decimal places.`);
+  }
+  const [whole, fraction = ''] = cleaned.split('.');
+  const bps = BigInt(whole) * PERCENT_SCALE + BigInt((fraction + '00').slice(0, 2));
+  if (bps <= 0n) {
+    throw new AppError('INVALID_PERCENTAGE', `${label} must be greater than zero.`);
+  }
+  if (bps > MAX_PERCENT_BPS) {
+    throw new AppError('INVALID_PERCENTAGE', `${label} cannot exceed 100%.`);
+  }
+  return bps;
+}
+
+export function formatPercentage(bps) {
+  const value = toBigInt(bps, 'Percentage');
+  const whole = value / PERCENT_SCALE;
+  const frac = value % PERCENT_SCALE;
+  if (frac === 0n) return `${whole.toString()}%`;
+  const fracText = frac.toString().padStart(2, '0').replace(/0+$/, '');
+  return `${whole.toString()}.${fracText}%`;
+}
+
+export function previewGoldGiven({ previousScaled, actualGramsScaled, percentageBps }) {
+  const previous = toBigInt(previousScaled, 'Previous balance');
+  const actual = toBigInt(actualGramsScaled, 'Actual gold grams');
+  const bps = toBigInt(percentageBps, 'Agreed percentage');
+
+  if (actual <= 0n) {
+    throw new AppError('INVALID_GRAMS', 'Actual gold grams must be greater than zero.');
+  }
+  if (bps <= 0n || bps > MAX_PERCENT_BPS) {
+    throw new AppError('INVALID_PERCENTAGE', 'Agreed percentage must be between 0.01% and 100%.');
+  }
+  if (previous > MAX_SCALED_GRAMS || previous < -MAX_SCALED_GRAMS) {
+    throw new AppError('AMOUNT_TOO_LARGE', 'Gold balance is too large.');
+  }
+
+  const creditedScaled = roundDivHalfAwayFromZero(actual * bps, MAX_PERCENT_BPS);
+  if (creditedScaled <= 0n) {
+    throw new AppError('AMOUNT_TOO_SMALL', 'Credited gold is too small (minimum 0.0001 g).');
+  }
+  const newBalanceScaled = previous + creditedScaled;
+  return {
+    previousScaled: previous,
+    actualScaled: actual,
+    percentageBps: bps,
+    creditedScaled,
+    newBalanceScaled,
+    presentation: balancePresentation(newBalanceScaled),
+  };
+}
+
+export function previewGoldReturned({ previousScaled, returnedGramsScaled }) {
+  const previous = toBigInt(previousScaled, 'Previous balance');
+  const returned = toBigInt(returnedGramsScaled, 'Gold returned');
+
+  if (returned <= 0n) {
+    throw new AppError('INVALID_GRAMS', 'Gold grams received must be greater than zero.');
+  }
+  if (previous > MAX_SCALED_GRAMS || previous < -MAX_SCALED_GRAMS) {
+    throw new AppError('AMOUNT_TOO_LARGE', 'Gold balance is too large.');
+  }
+
+  const newBalanceScaled = previous - returned;
+  return {
+    previousScaled: previous,
+    returnedScaled: returned,
+    newBalanceScaled,
+    presentation: balancePresentation(newBalanceScaled),
+  };
+}
+

@@ -1,0 +1,5 @@
+{
+  "name": "GoldLedger",
+  "description": "Ledger for a gold business: customers, income payments, advances, gold conversions, reports, customer gallery, and encrypted backups.",
+  "requestFramePermissions": []
+}

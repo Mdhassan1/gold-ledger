@@ -86,6 +86,23 @@ CREATE TABLE IF NOT EXISTS customer_images (
   FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT
 );
 
+CREATE TABLE IF NOT EXISTS gold_movements (
+  id TEXT PRIMARY KEY NOT NULL,
+  customer_id TEXT NOT NULL,
+  movement_type TEXT NOT NULL CHECK (movement_type IN ('GOLD_GIVEN', 'GOLD_RETURNED')),
+  mode TEXT NOT NULL CHECK (mode IN ('GRAM_ONLY', 'MONEY_TO_GRAM')),
+  actual_grams_scaled INTEGER,
+  percentage_bps INTEGER,
+  credited_grams_scaled INTEGER NOT NULL,
+  previous_balance_scaled INTEGER NOT NULL,
+  new_balance_scaled INTEGER NOT NULL,
+  transaction_date TEXT NOT NULL,
+  notes TEXT,
+  created_at TEXT NOT NULL,
+  reversed_at TEXT,
+  FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE RESTRICT
+);
+
 CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY NOT NULL,
   value TEXT,
@@ -102,6 +119,7 @@ CREATE INDEX IF NOT EXISTS idx_advance_conversion ON advance_transactions(conver
 CREATE INDEX IF NOT EXISTS idx_conversions_customer_date ON gold_conversions(customer_id, conversion_date);
 CREATE INDEX IF NOT EXISTS idx_ledger_customer ON gold_ledger(customer_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_images_customer ON customer_images(customer_id);
+CREATE INDEX IF NOT EXISTS idx_movements_customer_date ON gold_movements(customer_id, transaction_date);
 `;
 
 export const TABLE_NAMES = [
@@ -110,6 +128,7 @@ export const TABLE_NAMES = [
   'advance_transactions',
   'gold_conversions',
   'gold_ledger',
+  'gold_movements',
   'customer_images',
   'app_settings',
 ];

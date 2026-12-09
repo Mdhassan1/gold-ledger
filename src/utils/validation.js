@@ -1,6 +1,6 @@
 import { AppError } from './errors';
 import { PAYMENT_METHODS } from './constants';
-import { parseGramsToScaled, parsePositiveRupeesToPaise, parseRupeesToPaise } from './goldCalculations';
+import { parseGramsToScaled, parsePercentageToBps, parsePositiveRupeesToPaise, parseRupeesToPaise } from './goldCalculations';
 import { assertBusinessDate } from './dateUtils';
 
 export function cleanText(value, { max = 500, label = 'Text', required = false } = {}) {
@@ -91,4 +91,41 @@ export function validateImageInput(input) {
 
 export function likeContains(value) {
   return `%${String(value).replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
+}
+
+export function validateGoldGivenInput(input) {
+  const mode = input.mode === 'MONEY_TO_GRAM' ? 'MONEY_TO_GRAM' : 'GRAM_ONLY';
+  return {
+    mode,
+    actualGramsScaled: parseGramsToScaled(input.actualGrams, {
+      allowNegative: false,
+      allowZero: false,
+      label: 'Actual gold grams',
+    }),
+    percentageBps: parsePercentageToBps(input.percentage, 'Agreed percentage'),
+    transactionDate: assertBusinessDate(input.transactionDate),
+    notes: cleanText(input.notes, { max: 500, label: 'Notes' }) || null,
+  };
+}
+
+export function validateGoldReturnedInput(input) {
+  return {
+    returnedGramsScaled: parseGramsToScaled(input.returnedGrams, {
+      allowNegative: false,
+      allowZero: false,
+      label: 'Gold grams received',
+    }),
+    transactionDate: assertBusinessDate(input.transactionDate),
+    notes: cleanText(input.notes, { max: 500, label: 'Notes' }) || null,
+  };
+}
+
+export function validateDirectPaymentInput(input) {
+  return {
+    amountPaise: parsePositiveRupeesToPaise(input.amount, 'Payment amount'),
+    ratePaisePerGram: parsePositiveRupeesToPaise(input.ratePerGram, 'Gold rate'),
+    paymentDate: assertBusinessDate(input.paymentDate),
+    paymentMethod: assertPaymentMethod(input.paymentMethod || 'CASH'),
+    notes: cleanText(input.notes, { max: 500, label: 'Notes' }) || null,
+  };
 }

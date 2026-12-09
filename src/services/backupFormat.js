@@ -8,6 +8,7 @@ const REQUIRED_COLUMNS = {
   advance_transactions: ['id', 'customer_id', 'transaction_type', 'amount_paise', 'transaction_date', 'created_at'],
   gold_conversions: ['id', 'customer_id', 'previous_balance_scaled', 'income_amount_paise', 'advance_amount_paise', 'total_amount_paise', 'gold_rate_paise_per_gram', 'converted_grams_scaled', 'new_balance_scaled', 'conversion_date', 'created_at'],
   gold_ledger: ['id', 'customer_id', 'transaction_type', 'grams_delta_scaled', 'balance_after_scaled', 'transaction_date', 'created_at'],
+  gold_movements: ['id', 'customer_id', 'movement_type', 'mode', 'credited_grams_scaled', 'previous_balance_scaled', 'new_balance_scaled', 'transaction_date', 'created_at'],
   customer_images: ['id', 'customer_id', 'image_name', 'image_date', 'created_at'],
   app_settings: ['key', 'updated_at'],
 };
@@ -33,6 +34,9 @@ export function validateBackupPayload(payload) {
     throw new AppError('INVALID_BACKUP', 'The backup does not contain database records.');
   }
   TABLE_NAMES.forEach((table) => {
+    if (table === 'gold_movements' && payload.tables[table] === undefined) {
+      payload.tables.gold_movements = [];
+    }
     if (!Array.isArray(payload.tables[table])) {
       throw new AppError('INVALID_BACKUP', `The backup is missing ${table}.`);
     }
@@ -63,6 +67,7 @@ export function validateBackupPayload(payload) {
   });
   payload.tables.gold_conversions.forEach((row) => expectCustomer('conversion', row));
   payload.tables.gold_ledger.forEach((row) => expectCustomer('ledger', row));
+  payload.tables.gold_movements.forEach((row) => expectCustomer('gold movement', row));
   payload.images.forEach((image) => {
     if (!customerIds.has(image.customer_id)) {
       throw new AppError('INVALID_BACKUP', 'An image belongs to a missing customer.');
